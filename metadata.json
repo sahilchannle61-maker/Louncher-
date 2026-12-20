@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS TV",
+  "description": "Persistent Android TV home launcher prototype with remote-friendly Quick Shortcut Control Center, default launcher setup and troubleshooting guide, startup test tracker, and local layout persistence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
