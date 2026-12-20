@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {AlertTriangle, Check, Copy, ExternalLink, ShieldCheck} from 'lucide-react';
 import {OEM_TROUBLESHOOTING} from '../data/defaults';
+import {openNativeHomeChooser} from '../utils/androidBridge';
 
 interface DefaultSetupViewProps {
   setupStepCompleted: boolean;
@@ -131,11 +132,13 @@ export function DefaultSetupView({
             </div>
             <button
               type="button"
-              onClick={() =>
-                onNotify(
-                  'On Android TV this invokes RoleManager.ROLE_HOME (fallback: Settings.ACTION_HOME_SETTINGS). System settings are never changed silently.',
-                )
-              }
+              onClick={() => {
+                if (!openNativeHomeChooser()) {
+                  onNotify(
+                    'On Android TV this invokes RoleManager.ROLE_HOME (fallback: Settings.ACTION_HOME_SETTINGS). System settings are never changed silently.',
+                  );
+                }
+              }}
               className="tv-focus-ring inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#f4f2ec] px-4 py-2.5 text-xs font-semibold text-[#090b10] transition-opacity hover:opacity-90 whitespace-nowrap"
             >
               <span>Open Home Chooser</span>

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {QUICK_SHORTCUTS} from '../data/defaults';
 import {QuickShortcutItem} from '../types';
+import {openNativeSettings} from '../utils/androidBridge';
 import {moveSpatialFocus} from '../utils/tvFocus';
 
 interface QuickControlDrawerProps {
@@ -127,6 +128,19 @@ export function QuickControlDrawer({
   ];
 
   const handleTriggerIntent = (item: QuickShortcutItem) => {
+    if (item.id === 'restart') {
+      onNotify(
+        'Restart TV requires privileged system permission. Opening Device Settings fallback where supported.',
+      );
+      openNativeSettings('device-info');
+      return;
+    }
+
+    if (openNativeSettings(item.id)) {
+      onNotify(`Opened ${item.title}.`);
+      return;
+    }
+
     if (item.accessLevel === 'restricted-system') {
       onNotify(
         `${item.title}: Restricted system API on standard Android TV. Opening fallback guidance instead of faking action.`,

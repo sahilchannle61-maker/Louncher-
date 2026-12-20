@@ -37,6 +37,7 @@ import {
   TvApp,
 } from './types';
 import {loadLauncherState, saveLauncherState} from './utils/storage';
+import {openNativeApp} from './utils/androidBridge';
 import {moveSpatialFocus} from './utils/tvFocus';
 
 export default function App() {
@@ -309,7 +310,11 @@ export default function App() {
 
   const handleLaunchApp = useCallback(
     (app: TvApp) => {
-      notify(`Launching ${app.name} (${app.packageName})`);
+      if (openNativeApp(app.packageName)) {
+        notify(`Opening ${app.name}`);
+      } else {
+        notify(`Launching ${app.name} (${app.packageName})`);
+      }
     },
     [notify],
   );
