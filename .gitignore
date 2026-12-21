@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+android-tv-apk/local.properties
+android-tv-apk/.gradle/
+android-tv-apk/app/src/main/assets/

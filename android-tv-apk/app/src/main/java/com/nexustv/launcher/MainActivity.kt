@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -31,7 +32,7 @@ class MainActivity : AppCompatActivity() {
             .build()
 
         webView = WebView(this).apply {
-            setBackgroundColor(0xFF0A0C0A.toInt())
+            setBackgroundColor(0xFF050608.toInt())
             isFocusable = true
             isFocusableInTouchMode = true
 
@@ -136,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun openExternalUrl(url: String): Boolean {
             if (!url.startsWith("https://")) return false
-            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             return startSafe(intent)
         }
 
