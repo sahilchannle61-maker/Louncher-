@@ -162,7 +162,7 @@ export function QuickControlDrawer({
     >
       <aside
         ref={drawerRef}
-        className="animate-drawer flex h-full w-full max-w-[440px] flex-col border-l border-white/12 bg-[#141714]/94 backdrop-blur-2xl"
+        className="animate-drawer flex h-full w-full max-w-[440px] flex-col border-l border-white/10 bg-[#0a0c10]/94 backdrop-blur-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div>

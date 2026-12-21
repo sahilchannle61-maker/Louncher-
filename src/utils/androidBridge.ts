@@ -3,6 +3,7 @@ interface NexusAndroidBridgeApi {
   openHomeChooser?: () => boolean;
   openSystemSettings?: (key: string) => boolean;
   openApp?: (packageName: string) => boolean;
+  openExternalUrl?: (url: string) => boolean;
 }
 
 declare global {
@@ -30,4 +31,10 @@ export function openNativeHomeChooser(): boolean {
 export function openNativeApp(packageName: string): boolean {
   const bridge = getAndroidBridge();
   return bridge?.openApp ? bridge.openApp(packageName) : false;
+}
+
+export function openNativeExternalUrl(url: string): boolean {
+  if (!url.startsWith('https://')) return false;
+  const bridge = getAndroidBridge();
+  return bridge?.openExternalUrl ? bridge.openExternalUrl(url) : false;
 }

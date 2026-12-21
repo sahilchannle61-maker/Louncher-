@@ -4,6 +4,7 @@ import {
   QuickShortcutItem,
   StartupTestScenario,
   TvApp,
+  TvInputSource,
   WallpaperOption,
 } from '../types';
 
@@ -46,10 +47,41 @@ export const WALLPAPERS: WallpaperOption[] = [
 ];
 
 export const DEFAULT_CATEGORIES: CustomCategory[] = [
-  {id: 'cinema', name: 'Cinema & OTT', order: 0},
-  {id: 'live', name: 'Live & Sports', order: 1},
-  {id: 'audio', name: 'Music & Ambient', order: 2},
-  {id: 'utilities', name: 'Tools & Media', order: 3},
+  {id: 'cinema', name: 'Cinema & OTT', order: 0, isVisible: true, sortMode: 'custom'},
+  {id: 'live', name: 'Live & Sports', order: 1, isVisible: true, sortMode: 'custom'},
+  {id: 'audio', name: 'Music & Ambient', order: 2, isVisible: true, sortMode: 'custom'},
+  {id: 'utilities', name: 'Tools & Media', order: 3, isVisible: true, sortMode: 'custom'},
+];
+
+export const DEFAULT_INPUTS: TvInputSource[] = [
+  {
+    id: 'hdmi-1',
+    label: 'HDMI 1',
+    port: 'TV Input · Set-Top Box',
+    isVisible: true,
+    isConnectedHint: 'Requires TvInputManager on TV',
+  },
+  {
+    id: 'hdmi-2',
+    label: 'HDMI 2',
+    port: 'TV Input · Console',
+    isVisible: true,
+    isConnectedHint: 'Requires TvInputManager on TV',
+  },
+  {
+    id: 'hdmi-3',
+    label: 'HDMI 3 (eARC)',
+    port: 'TV Input · Audio / Receiver',
+    isVisible: true,
+    isConnectedHint: 'Requires TvInputManager on TV',
+  },
+  {
+    id: 'av-in',
+    label: 'AV Input',
+    port: 'Composite Video',
+    isVisible: false,
+    isConnectedHint: 'Supported hardware only',
+  },
 ];
 
 export const DEFAULT_APPS: TvApp[] = [
@@ -253,13 +285,31 @@ export const DEFAULT_APPS: TvApp[] = [
 
 export const DEFAULT_PREFERENCES: LauncherPreferences = {
   wallpaperId: 'misty-cedar',
+  dynamicWallpaperByTime: false,
   clockFormat: '24h',
+  showClock: true,
   wallpaperDimness: 0.56,
   tileDensity: 'standard',
+  homeLayoutMode: 'showcase',
+  cardCornerRadius: 16,
+  iconTheme: 'tinted',
+  focusBorderStrength: 'strong',
+  animationSpeed: 'balanced',
   showAppLabels: true,
+  showQuickBar: true,
+  showInputsRow: true,
+  showWatchNextRow: true,
+  showLiveIndiaRow: true,
+  showFreeMoviesRow: true,
   smoothFocusMotion: true,
   selectedCategoryId: 'favorites',
   setupStepCompleted: false,
+  autostartTarget: 'none',
+  autostartDelaySeconds: 0,
+  idleScreensaverMinutes: 10,
+  parentalPin: null,
+  lockSettingsWithPin: false,
+  lockEditModeWithPin: false,
   lastSavedAt: null,
 };
 

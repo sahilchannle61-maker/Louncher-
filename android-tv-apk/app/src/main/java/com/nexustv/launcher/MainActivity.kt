@@ -133,6 +133,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        @JavascriptInterface
+        fun openExternalUrl(url: String): Boolean {
+            if (!url.startsWith("https://")) return false
+            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            return startSafe(intent)
+        }
+
         private fun startSafe(intent: Intent): Boolean {
             return try {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

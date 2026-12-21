@@ -1,71 +1,108 @@
 import {useMemo, useState} from 'react';
 import {
+  Cable,
   ChevronLeft,
   ChevronRight,
   EyeOff,
-  FolderPlus,
+  Film,
   Heart,
+  Lock,
   Play,
+  Plus,
   SlidersHorizontal,
-  Trash2,
+  Tv,
 } from 'lucide-react';
-import {WALLPAPERS} from '../data/defaults';
-import {CustomCategory, LauncherPreferences, TvApp} from '../types';
+import {FREE_MOVIE_SOURCES, INDIA_LIVE_CHANNELS} from '../data/indiaContent';
+import {
+  CustomCategory,
+  LauncherPreferences,
+  TvApp,
+  TvInputSource,
+} from '../types';
 import {AppEmblem} from './AppEmblem';
+
+const ARTWORK_BY_ICON: Record<string, string> = {
+  cinema: '/src/assets/images/tv_poster_cinema_1797793583303.jpg',
+  streams: '/src/assets/images/tv_poster_horizon_1797793584578.jpg',
+  live: '/src/assets/images/wallpaper_nordic_fjord_1797791064124.jpg',
+  music: '/src/assets/images/tv_poster_music_1797793584235.jpg',
+  sports: '/src/assets/images/tv_poster_sports_1797793583684.jpg',
+  gallery: '/src/assets/images/wallpaper_alpine_dusk_1797791062667.jpg',
+  player: '/src/assets/images/wallpaper_basalt_coast_1797791066408.jpg',
+  files: '/src/assets/images/wallpaper_midnight_dunes_1797791064289.jpg',
+  browser: '/src/assets/images/tv_poster_horizon_1797793584578.jpg',
+  cast: '/src/assets/images/wallpaper_nordic_fjord_1797791064124.jpg',
+  podcast: '/src/assets/images/tv_poster_music_1797793584235.jpg',
+  games: '/src/assets/images/tv_poster_sports_1797793583684.jpg',
+  news: '/src/assets/images/wallpaper_basalt_coast_1797791066408.jpg',
+  weather: '/src/assets/images/wallpaper_misty_cedar_1797791064533.jpg',
+};
+
+const INDIA_ART = [
+  '/src/assets/images/wallpaper_alpine_dusk_1797791062667.jpg',
+  '/src/assets/images/tv_poster_sports_1797793583684.jpg',
+  '/src/assets/images/wallpaper_nordic_fjord_1797791064124.jpg',
+  '/src/assets/images/wallpaper_basalt_coast_1797791066408.jpg',
+  '/src/assets/images/wallpaper_midnight_dunes_1797791064289.jpg',
+];
+
+const MOVIE_ART = [
+  '/src/assets/images/tv_poster_cinema_1797793583303.jpg',
+  '/src/assets/images/tv_poster_horizon_1797793584578.jpg',
+  '/src/assets/images/tv_poster_music_1797793584235.jpg',
+  '/src/assets/images/wallpaper_misty_cedar_1797791064533.jpg',
+  '/src/assets/images/wallpaper_alpine_dusk_1797791062667.jpg',
+];
 
 interface HomeViewProps {
   apps: TvApp[];
   categories: CustomCategory[];
+  inputs: TvInputSource[];
   preferences: LauncherPreferences;
   searchQuery: string;
   allTestsPassed: boolean;
   isEditing: boolean;
   focusedAppId: string | null;
   onFocusApp: (appId: string) => void;
-  onSetEditing: (editing: boolean) => void;
+  onRequestToggleEdit: () => void;
   onUpdatePreferences: (patch: Partial<LauncherPreferences>) => void;
   onMoveApp: (appId: string, direction: -1 | 1) => void;
   onToggleFavorite: (appId: string) => void;
   onToggleHidden: (appId: string) => void;
   onChangeAppCategory: (appId: string, categoryId: string) => void;
   onAddCategory: (name: string) => void;
-  onDeleteCategory: (categoryId: string) => void;
   onOpenSetup: () => void;
+  onOpenLiveIndia: () => void;
+  onOpenFreeMovies: () => void;
+  onSelectInput: (input: TvInputSource) => void;
   onLaunchApp: (app: TvApp) => void;
 }
-
-const POSTER_BACKDROPS = [
-  'linear-gradient(165deg, #1b2220 0%, #101514 55%, #0a0d0c 100%)',
-  'linear-gradient(165deg, #1d212a 0%, #11141c 55%, #0b0d12 100%)',
-  'linear-gradient(165deg, #271f1d 0%, #171212 55%, #0d0a0b 100%)',
-  'linear-gradient(165deg, #1b2429 0%, #10161a 55%, #0a0e11 100%)',
-  'linear-gradient(165deg, #22201a 0%, #151410 55%, #0c0b09 100%)',
-  'linear-gradient(165deg, #201d26 0%, #131219 55%, #0b0a0e 100%)',
-];
 
 export function HomeView({
   apps,
   categories,
+  inputs,
   preferences,
   searchQuery,
   allTestsPassed,
   isEditing,
   focusedAppId,
   onFocusApp,
-  onSetEditing,
+  onRequestToggleEdit,
   onUpdatePreferences,
   onMoveApp,
   onToggleFavorite,
   onToggleHidden,
   onChangeAppCategory,
   onAddCategory,
-  onDeleteCategory,
   onOpenSetup,
+  onOpenLiveIndia,
+  onOpenFreeMovies,
+  onSelectInput,
   onLaunchApp,
 }: HomeViewProps) {
   const [showNewCategory, setShowNewCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
-  const [heroIndex, setHeroIndex] = useState(0);
 
   const sortedApps = useMemo(
     () => [...apps].sort((a, b) => a.order - b.order),
@@ -73,53 +110,46 @@ export function HomeView({
   );
 
   const visibleApps = useMemo(() => {
-    let base = sortedApps.filter((a) => !a.isHidden);
-    if (preferences.selectedCategoryId === 'favorites') {
-      base = base.filter((a) => a.isFavorite);
-    } else if (preferences.selectedCategoryId !== 'all') {
-      base = base.filter((a) => a.categoryId === preferences.selectedCategoryId);
-    }
+    const base = sortedApps.filter((a) => !a.isHidden);
     const q = searchQuery.trim().toLowerCase();
-    if (q) {
-      base = base.filter(
-        (a) =>
-          a.name.toLowerCase().includes(q) ||
-          a.subtitle.toLowerCase().includes(q) ||
-          a.packageName.toLowerCase().includes(q),
-      );
-    }
-    return base;
-  }, [sortedApps, preferences.selectedCategoryId, searchQuery]);
+    if (!q) return base;
+    return base.filter(
+      (a) =>
+        a.name.toLowerCase().includes(q) ||
+        a.subtitle.toLowerCase().includes(q) ||
+        a.packageName.toLowerCase().includes(q),
+    );
+  }, [sortedApps, searchQuery]);
 
-  // Featured hero + 2 tall companion cards mirror the exact attached spatial TV layout
-  const spotlightPool = visibleApps.length > 0 ? visibleApps : sortedApps.filter((a) => !a.isHidden);
-  const safeHeroIdx = heroIndex % Math.max(1, spotlightPool.length);
+  const favoriteApps = useMemo(
+    () => visibleApps.filter((a) => a.isFavorite),
+    [visibleApps],
+  );
+
+  const sortedVisibleCategories = useMemo(
+    () =>
+      [...categories]
+        .sort((a, b) => a.order - b.order)
+        .filter((c) => c.isVisible !== false),
+    [categories],
+  );
+
+  const visibleInputs = useMemo(() => inputs.filter((i) => i.isVisible), [inputs]);
+
   const heroApp =
-    spotlightPool.find((a) => a.id === focusedAppId) ??
-    spotlightPool[safeHeroIdx] ??
+    visibleApps.find((a) => a.id === focusedAppId) ??
+    favoriteApps[0] ??
+    visibleApps[0] ??
     null;
 
-  const companionApps = useMemo(() => {
-    if (!heroApp) return [];
-    const rest = spotlightPool.filter((a) => a.id !== heroApp.id);
-    return rest.slice(0, 2);
-  }, [spotlightPool, heroApp]);
-
-  const activeWallpaper =
-    WALLPAPERS.find((w) => w.id === preferences.wallpaperId) ?? WALLPAPERS[0];
-
-  const activeCategoryName = useMemo(() => {
-    if (searchQuery.trim()) return `Search · "${searchQuery.trim()}"`;
-    if (preferences.selectedCategoryId === 'favorites') return 'Quick Launch';
-    if (preferences.selectedCategoryId === 'all') return 'All Applications';
-    return (
-      categories.find((c) => c.id === preferences.selectedCategoryId)?.name ??
-      'Applications'
-    );
-  }, [preferences.selectedCategoryId, categories, searchQuery]);
-
   const getCategoryLabel = (categoryId: string) =>
-    categories.find((c) => c.id === categoryId)?.name ?? 'Media';
+    categories.find((c) => c.id === categoryId)?.name ?? 'App';
+
+  const iconColor = (accent: string) =>
+    preferences.iconTheme === 'monochrome' ? '#f5f5f7' : accent;
+
+  const radiusStyle = {borderRadius: `${preferences.cardCornerRadius}px`};
+  const tileMotion = preferences.smoothFocusMotion ? 'tv-tile' : '';
 
   const handleCreateCategory = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,404 +161,481 @@ export function HomeView({
   };
 
   return (
-    <div className="space-y-7 animate-fade-lift">
-      {/* Row 1 Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="font-display text-lg font-semibold tracking-tight text-[#f4f2ec]">
-            {activeCategoryName}
-          </h1>
-          <ChevronRight className="h-4 w-4 text-[#9ea59a]" aria-hidden="true" />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          {!allTestsPassed && (
-            <button
-              type="button"
-              onClick={onOpenSetup}
-              className="tv-focus-ring rounded-lg px-2.5 py-1.5 text-xs text-[#c7cdc3] underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
-            >
-              Setup pending
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowNewCategory((v) => !v)}
-            className="tv-focus-ring inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#e1e4dd] transition-colors hover:bg-white/[0.12] whitespace-nowrap"
-          >
-            <FolderPlus className="h-3.5 w-3.5" />
-            <span>Category</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onSetEditing(!isEditing)}
-            className={`tv-focus-ring inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              isEditing
-                ? 'border-white/55 bg-white/[0.2] text-white'
-                : 'border-white/12 bg-white/[0.06] text-[#e1e4dd] hover:bg-white/[0.12]'
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>{isEditing ? 'Done' : 'Edit Layout'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Inline New Category Creator */}
-      {showNewCategory && (
-        <form
-          onSubmit={handleCreateCategory}
-          className="animate-fade-lift flex flex-wrap items-center gap-2.5 rounded-2xl border border-white/12 bg-black/30 p-3 w-fit"
-        >
-          <input
-            type="text"
-            autoFocus
-            value={newCategoryName}
-            onChange={(e) => setNewCategoryName(e.target.value)}
-            placeholder="Category name (e.g. Kids, News)"
-            className="tv-focus-ring w-60 rounded-xl border border-white/12 bg-white/[0.06] px-3.5 py-2 text-xs text-[#f4f2ec] placeholder:text-[#8b9288]"
-          />
-          <button
-            type="submit"
-            className="tv-focus-ring rounded-xl bg-[#f4f2ec] px-4 py-2 text-xs font-semibold text-[#111310]"
-          >
-            Add
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowNewCategory(false);
-              setNewCategoryName('');
-            }}
-            className="tv-focus-ring rounded-xl px-3 py-2 text-xs text-[#aeb4aa] hover:text-white"
-          >
-            Cancel
-          </button>
-        </form>
-      )}
-
-      {/* Hero Spotlight + 2 Tall Companion Cards (matches reference screenshot geometry) */}
-      {heroApp && !searchQuery.trim() && (
+    <div className="mx-auto w-full max-w-[1440px] px-6 pb-24 md:px-14">
+      {/* Open, Breathing Apple TV 4K Hero Stage */}
+      {preferences.showWatchNextRow && heroApp && !searchQuery.trim() && (
         <section
-          aria-label="Featured applications"
-          className="grid grid-cols-1 gap-4 lg:grid-cols-[2.15fr_1fr_1fr]"
+          aria-label="Featured spotlight"
+          className="flex min-h-[42vh] flex-col justify-end pb-12 pt-28 md:min-h-[48vh] md:pb-14 animate-fade-lift"
         >
-          {/* Wide Hero Spotlight Card */}
-          <div className="relative flex min-h-[268px] flex-col justify-between overflow-hidden rounded-2xl border border-white/12 bg-[#111412] p-6 shadow-xl">
-            <img
-              src={activeWallpaper.imageUrl}
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55 transition-transform duration-700"
-            />
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(95deg, rgba(12,15,12,0.94) 0%, rgba(12,15,12,0.72) 52%, rgba(12,15,12,0.28) 100%)',
-              }}
-            />
-
-            <div className="relative z-10 flex items-center gap-2.5 text-xs text-[#d6dbd2]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.1] ring-1 ring-white/15">
-                <AppEmblem icon={heroApp.icon} color={heroApp.accentLine} size={15} />
-              </span>
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-white/75">
               <span>{getCategoryLabel(heroApp.categoryId)}</span>
               <span className="text-white/30">·</span>
-              <span className="font-mono tabular-nums text-[#aeb5aa]">
+              <span>{heroApp.subtitle}</span>
+              <span className="text-white/30">·</span>
+              <span className="font-mono tabular-nums text-white/60">
                 v{heroApp.version}
               </span>
+              {heroApp.isLocked && (
+                <>
+                  <span className="text-white/30">·</span>
+                  <span className="inline-flex items-center gap-1 text-amber-200">
+                    <Lock className="h-3 w-3" /> Locked
+                  </span>
+                </>
+              )}
             </div>
 
-            <div className="relative z-10 my-4 max-w-md">
-              <h2 className="font-display text-3xl font-bold tracking-tight text-[#f7f5f0] md:text-[34px] leading-tight">
-                {heroApp.name}
-              </h2>
-              <p className="mt-1.5 text-xs font-medium text-[#b9c9b2]">
-                {heroApp.subtitle}
-                <span className="mx-2 text-white/30">·</span>
-                <span className="text-[#c8cec4] font-normal">
-                  {heroApp.isFavorite ? 'Pinned Favourite' : 'Installed App'}
-                </span>
-              </p>
-              <p className="mt-2.5 text-xs leading-relaxed text-[#bfc5bb] line-clamp-2">
-                {heroApp.packageName} · Ready for instant launch with full TV remote
-                D-Pad control and saved layout position.
-              </p>
-            </div>
+            <h1 className="mt-3 font-display text-[clamp(2.6rem,5.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-0.03em] text-white [text-wrap:balance]">
+              {heroApp.name}
+            </h1>
 
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                data-tv-default="true"
+                onClick={() => onLaunchApp(heroApp)}
+                className="tv-focus-ring inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-3 text-sm font-semibold text-[#050608] shadow-xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4 fill-current" />
+                <span>Open App</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(heroApp.id)}
+                className="tv-focus-ring inline-flex items-center gap-2 rounded-full bg-white/[0.14] px-6 py-3 text-sm font-medium text-white backdrop-blur-xl transition-colors hover:bg-white/[0.22]"
+              >
+                <Heart
+                  className={`h-4 w-4 ${heroApp.isFavorite ? 'fill-current' : ''}`}
+                />
+                <span>{heroApp.isFavorite ? 'Saved' : 'Favourite'}</span>
+              </button>
+
+              {!allTestsPassed && (
                 <button
                   type="button"
-                  data-tv-default="true"
-                  onClick={() => onLaunchApp(heroApp)}
-                  className="tv-focus-ring inline-flex items-center gap-2 rounded-xl bg-[#f4f2ec] px-5 py-2.5 text-xs font-semibold text-[#111310] transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98]"
+                  onClick={onOpenSetup}
+                  className="tv-focus-ring ml-1 rounded-full px-3 py-2 text-xs text-white/60 transition-colors hover:text-white"
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  <span>Open</span>
+                  Setup guide
                 </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleFavorite(heroApp.id)}
-                  className="tv-focus-ring inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.1] px-4 py-2.5 text-xs font-medium text-[#f4f2ec] backdrop-blur-md transition-colors hover:bg-white/[0.18]"
-                >
-                  <Heart
-                    className={`h-3.5 w-3.5 ${heroApp.isFavorite ? 'fill-current' : ''}`}
-                  />
-                  <span>{heroApp.isFavorite ? 'Favourited' : 'Favourite'}</span>
-                </button>
-              </div>
-
-              {/* Minimal spotlight slide switchers */}
-              {spotlightPool.length > 1 && (
-                <div className="flex items-center gap-1.5">
-                  {spotlightPool.slice(0, 4).map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-label={`Spotlight ${item.name}`}
-                      onClick={() => {
-                        setHeroIndex(idx);
-                        onFocusApp(item.id);
-                      }}
-                      className={`tv-focus-ring h-2 rounded-full transition-all duration-200 ${
-                        item.id === heroApp.id
-                          ? 'w-5 bg-[#f4f2ec]'
-                          : 'w-2 bg-white/35 hover:bg-white/65'
-                      }`}
-                    />
-                  ))}
-                </div>
               )}
             </div>
           </div>
-
-          {/* 2 Vertical Companion Cards */}
-          {companionApps.map((app, i) => (
-            <button
-              key={app.id}
-              type="button"
-              onFocus={() => onFocusApp(app.id)}
-              onMouseEnter={() => onFocusApp(app.id)}
-              onClick={() => onLaunchApp(app)}
-              style={{background: app.surfaceTint}}
-              className="tv-focus-ring tv-tile group relative flex min-h-[268px] flex-col justify-between overflow-hidden rounded-2xl border border-white/12 p-5 text-left"
-            >
-              <div
-                className="pointer-events-none absolute inset-0 opacity-22"
-                style={{
-                  background: `radial-gradient(circle at ${i === 0 ? '70% 25%' : '30% 25%'}, ${app.accentLine}, transparent 68%)`,
-                }}
-              />
-              <div className="relative z-10 flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/[0.08] ring-1 ring-white/15">
-                  <AppEmblem icon={app.icon} color={app.accentLine} size={22} />
-                </span>
-                {app.isFavorite && (
-                  <Heart className="h-3.5 w-3.5 fill-[#e9e4d7] text-[#e9e4d7]" />
-                )}
-              </div>
-
-              <div className="relative z-10">
-                <div className="text-[11px] font-medium text-[#b5bbb1]">
-                  {getCategoryLabel(app.categoryId)}
-                </div>
-                <div className="mt-1 font-display text-xl font-semibold tracking-tight text-[#f4f2ec]">
-                  {app.name}
-                </div>
-                <div className="mt-1 text-xs text-[#b9c9b2]">{app.subtitle}</div>
-                <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#8e958b]">
-                  v{app.version}
-                </div>
-              </div>
-            </button>
-          ))}
         </section>
       )}
 
-      {/* Row 2: Installed & Popular 6-Column Vertical Poster Grid */}
-      <section aria-label="Installed applications" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <h2 className="font-display text-base font-semibold tracking-tight text-[#f4f2ec]">
-              {isEditing ? 'Edit Layout Order' : 'Installed & Popular'}
+      {/* Search Results Mode */}
+      {searchQuery.trim() && (
+        <section className="pt-28 pb-10 animate-fade-lift">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-white">
+            Results for “{searchQuery.trim()}”
+          </h1>
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {visibleApps.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                onFocus={() => onFocusApp(app.id)}
+                onClick={() => onLaunchApp(app)}
+                style={radiusStyle}
+                className={`tv-focus-ring ${tileMotion} group relative aspect-[16/10] w-full overflow-hidden bg-[#111318] text-left`}
+              >
+                <img
+                  src={ARTWORK_BY_ICON[app.icon] ?? INDIA_ART[0]}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover opacity-80 transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-4">
+                  <div className="truncate font-display text-base font-semibold text-white">
+                    {app.name}
+                  </div>
+                  <div className="truncate text-xs text-white/70">{app.subtitle}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Main Favourite Apps Row (Clean Widescreen Cinema Tiles) */}
+      {!searchQuery.trim() && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-base font-semibold tracking-tight text-white/95">
+              {isEditing ? 'Arrange Apps' : 'Favourites'}
             </h2>
-            <ChevronRight className="h-4 w-4 text-[#9ea59a]" aria-hidden="true" />
+            <div className="flex items-center gap-2">
+              {isEditing && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewCategory((v) => !v)}
+                  className="tv-focus-ring inline-flex items-center gap-1.5 rounded-full bg-white/[0.1] px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md hover:bg-white/[0.18]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Category</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onRequestToggleEdit}
+                className={`tv-focus-ring inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium backdrop-blur-md transition-colors ${
+                  isEditing
+                    ? 'bg-white text-[#050608]'
+                    : 'bg-white/[0.08] text-white/80 hover:bg-white/[0.16] hover:text-white'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{isEditing ? 'Done' : 'Edit'}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Interactive Category Filter Chips */}
-          <div className="flex items-center gap-1 overflow-x-auto rounded-xl bg-white/[0.06] p-1">
-            {[{id: 'favorites', name: 'Favourites'}, {id: 'all', name: 'All'}, ...categories].map(
-              (cat) => {
-                const active = preferences.selectedCategoryId === cat.id;
-                const isCustom = cat.id !== 'favorites' && cat.id !== 'all';
-                return (
-                  <div key={cat.id} className="flex items-center shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onUpdatePreferences({selectedCategoryId: cat.id})}
-                      className={`tv-focus-ring rounded-lg px-3 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#f4f2ec] text-[#111310]'
-                          : 'text-[#c0c6bc] hover:text-white'
-                      }`}
-                    >
-                      {cat.name}
-                    </button>
-                    {isEditing && isCustom && categories.length > 1 && (
-                      <button
-                        type="button"
-                        aria-label={`Delete category ${cat.name}`}
-                        onClick={() => onDeleteCategory(cat.id)}
-                        className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-md text-[#a3a99f] hover:bg-rose-500/20 hover:text-rose-300"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
+          {showNewCategory && isEditing && (
+            <form
+              onSubmit={handleCreateCategory}
+              className="animate-fade-lift flex flex-wrap items-center gap-2 rounded-2xl bg-black/55 p-3 backdrop-blur-xl w-fit"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="New category name"
+                className="tv-focus-ring w-56 rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2 text-xs text-white placeholder:text-white/45"
+              />
+              <button
+                type="submit"
+                className="tv-focus-ring rounded-xl bg-white px-4 py-2 text-xs font-semibold text-[#050608]"
+              >
+                Create
+              </button>
+            </form>
+          )}
+
+          {/* Favourite / Editable Grid */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {(isEditing ? visibleApps : favoriteApps).map((app) => (
+              <div key={app.id} className="flex flex-col">
+                <button
+                  type="button"
+                  data-focused={focusedAppId === app.id && !isEditing ? 'true' : 'false'}
+                  onFocus={() => onFocusApp(app.id)}
+                  onMouseEnter={() => onFocusApp(app.id)}
+                  onClick={() => {
+                    if (!isEditing) onLaunchApp(app);
+                  }}
+                  style={radiusStyle}
+                  className={`tv-focus-ring ${tileMotion} group relative aspect-[16/9] w-full overflow-hidden bg-[#101218] text-left`}
+                >
+                  <img
+                    src={ARTWORK_BY_ICON[app.icon] ?? INDIA_ART[0]}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).style.display = 'none';
+                    }}
+                    className="h-full w-full object-cover transition-transform duration-700 tv-ease group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/10" />
+
+                  <div className="absolute left-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-lg bg-black/45 backdrop-blur-md">
+                    <AppEmblem
+                      icon={app.icon}
+                      color={iconColor(app.accentLine)}
+                      size={16}
+                    />
+                  </div>
+
+                  {app.isLocked && (
+                    <Lock className="absolute right-3.5 top-4 h-3.5 w-3.5 text-amber-200" />
+                  )}
+
+                  <div className="absolute inset-x-0 bottom-0 p-3.5">
+                    <div className="truncate font-display text-sm font-semibold tracking-tight text-white">
+                      {app.name}
+                    </div>
+                    {preferences.showAppLabels && (
+                      <div className="truncate text-[11px] text-white/70">
+                        {app.subtitle}
+                      </div>
                     )}
                   </div>
-                );
-              },
-            )}
-          </div>
-        </div>
+                </button>
 
-        {visibleApps.length === 0 ? (
-          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/10 bg-black/25 p-7 sm:flex-row sm:items-center">
-            <div>
-              <h3 className="font-display text-sm font-semibold text-[#f4f2ec]">
-                No matching apps
-              </h3>
-              <p className="mt-1 text-xs text-[#9ea59a]">
-                Try clearing the search query or switch to All Apps.
-              </p>
-            </div>
+                {isEditing && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1 rounded-xl bg-black/55 p-1.5 backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={() => onMoveApp(app.id, -1)}
+                      aria-label={`Move ${app.name} left`}
+                      className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.08] text-white hover:bg-white/[0.2]"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onMoveApp(app.id, 1)}
+                      aria-label={`Move ${app.name} right`}
+                      className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.08] text-white hover:bg-white/[0.2]"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleFavorite(app.id)}
+                      aria-label={`Toggle favourite ${app.name}`}
+                      className={`tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg ${
+                        app.isFavorite
+                          ? 'bg-white text-[#050608]'
+                          : 'bg-white/[0.08] text-white/75'
+                      }`}
+                    >
+                      <Heart
+                        className={`h-3 w-3 ${app.isFavorite ? 'fill-current' : ''}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onToggleHidden(app.id)}
+                      aria-label={`Hide ${app.name}`}
+                      className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.08] text-white/75 hover:text-white"
+                    >
+                      <EyeOff className="h-3 w-3" />
+                    </button>
+                    <select
+                      value={app.categoryId}
+                      aria-label={`Category for ${app.name}`}
+                      onChange={(e) => onChangeAppCategory(app.id, e.target.value)}
+                      className="tv-focus-ring h-7 min-w-0 flex-1 rounded-lg bg-white/[0.1] px-1.5 text-[10px] text-white"
+                    >
+                      {categories.map((cat) => (
+                        <option key={cat.id} value={cat.id} className="bg-[#111318]">
+                          {cat.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* India Live TV Strip */}
+      {!searchQuery.trim() && !isEditing && preferences.showLiveIndiaRow && (
+        <section className="mt-12 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold tracking-tight text-white/95">
+              India Live TV
+            </h2>
             <button
               type="button"
-              onClick={() => onUpdatePreferences({selectedCategoryId: 'all'})}
-              className="tv-focus-ring rounded-xl bg-[#f4f2ec] px-4 py-2 text-xs font-semibold text-[#111310]"
+              onClick={onOpenLiveIndia}
+              className="tv-focus-ring inline-flex items-center gap-1 text-xs font-medium text-white/65 transition-colors hover:text-white"
             >
-              Show All Apps
+              <span>See all</span>
+              <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
-            {visibleApps.map((app, index) => {
-              const isFocused = focusedAppId === app.id;
-              return (
-                <div key={app.id} className="flex flex-col">
+
+          <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 pt-1">
+            {INDIA_LIVE_CHANNELS.slice(0, 6).map((ch, idx) => (
+              <a
+                key={ch.id}
+                href={ch.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={radiusStyle}
+                className={`tv-focus-ring ${tileMotion} group relative aspect-[16/9] w-[260px] shrink-0 overflow-hidden bg-[#101218] text-left`}
+              >
+                <img
+                  src={INDIA_ART[idx % INDIA_ART.length]}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-transparent" />
+                <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 text-[11px] font-medium text-white/85">
+                  <Tv className="h-3.5 w-3.5" />
+                  <span>Live</span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-4">
+                  <div className="truncate font-display text-base font-semibold text-white">
+                    {ch.name}
+                  </div>
+                  <div className="truncate text-xs text-white/70">
+                    {ch.network} · {ch.language}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Free Movies Strip */}
+      {!searchQuery.trim() && !isEditing && preferences.showFreeMoviesRow && (
+        <section className="mt-12 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold tracking-tight text-white/95">
+              Free Full Movies
+            </h2>
+            <button
+              type="button"
+              onClick={onOpenFreeMovies}
+              className="tv-focus-ring inline-flex items-center gap-1 text-xs font-medium text-white/65 transition-colors hover:text-white"
+            >
+              <span>See all</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 pt-1">
+            {FREE_MOVIE_SOURCES.slice(0, 6).map((item, idx) => (
+              <a
+                key={item.id}
+                href={item.officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={radiusStyle}
+                className={`tv-focus-ring ${tileMotion} group relative aspect-[16/9] w-[260px] shrink-0 overflow-hidden bg-[#101218] text-left`}
+              >
+                <img
+                  src={MOVIE_ART[idx % MOVIE_ART.length]}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-transparent" />
+                <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 text-[11px] font-medium text-white/85">
+                  <Film className="h-3.5 w-3.5" />
+                  <span>Free</span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-4">
+                  <div className="truncate font-display text-base font-semibold text-white">
+                    {item.title}
+                  </div>
+                  <div className="truncate text-xs text-white/70">
+                    {item.language}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Custom Category Rows (Projectivy-style) */}
+      {!searchQuery.trim() &&
+        !isEditing &&
+        sortedVisibleCategories.map((cat) => {
+          let rowApps = visibleApps.filter((a) => a.categoryId === cat.id);
+          if (cat.sortMode === 'alpha') {
+            rowApps = [...rowApps].sort((a, b) => a.name.localeCompare(b.name));
+          }
+          if (rowApps.length === 0) return null;
+
+          return (
+            <section key={cat.id} className="mt-12 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-base font-semibold tracking-tight text-white/95">
+                  {cat.name}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onUpdatePreferences({selectedCategoryId: cat.id})}
+                  className="tv-focus-ring text-xs text-white/55 hover:text-white"
+                >
+                  {rowApps.length} apps
+                </button>
+              </div>
+              <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 pt-1">
+                {rowApps.map((app) => (
                   <button
+                    key={app.id}
                     type="button"
-                    data-focused={isFocused && !isEditing ? 'true' : 'false'}
                     onFocus={() => onFocusApp(app.id)}
                     onMouseEnter={() => onFocusApp(app.id)}
-                    onClick={() => {
-                      if (!isEditing) onLaunchApp(app);
-                    }}
-                    style={{background: POSTER_BACKDROPS[index % POSTER_BACKDROPS.length]}}
-                    className={`tv-focus-ring tv-tile relative flex aspect-[3/4] w-full flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left ${
-                      isFocused
-                        ? 'border-white/75 ring-1 ring-white/60'
-                        : 'border-white/10'
-                    }`}
+                    onClick={() => onLaunchApp(app)}
+                    style={radiusStyle}
+                    className={`tv-focus-ring ${tileMotion} group relative aspect-[16/9] w-[248px] shrink-0 overflow-hidden bg-[#101218] text-left`}
                   >
-                    <div
-                      className="pointer-events-none absolute inset-0 opacity-24"
-                      style={{
-                        background: `radial-gradient(circle at 50% 24%, ${app.accentLine}, transparent 66%)`,
-                      }}
+                    <img
+                      src={ARTWORK_BY_ICON[app.icon] ?? INDIA_ART[0]}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-105"
                     />
-
-                    <div className="relative z-10 flex items-center justify-between">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.08] ring-1 ring-white/14">
-                        <AppEmblem icon={app.icon} color={app.accentLine} size={20} />
-                      </span>
-                      {app.isFavorite && (
-                        <Heart className="h-3.5 w-3.5 fill-[#e9e4d7] text-[#e9e4d7]" />
-                      )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/25 to-transparent" />
+                    <div className="absolute left-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-lg bg-black/45 backdrop-blur-md">
+                      <AppEmblem
+                        icon={app.icon}
+                        color={iconColor(app.accentLine)}
+                        size={16}
+                      />
                     </div>
-
-                    <div className="relative z-10 min-w-0">
-                      <div className="truncate font-display text-sm font-semibold tracking-tight text-[#f4f2ec]">
+                    {app.isLocked && (
+                      <Lock className="absolute right-3.5 top-4 h-3.5 w-3.5 text-amber-200" />
+                    )}
+                    <div className="absolute inset-x-0 bottom-0 p-3.5">
+                      <div className="truncate font-display text-sm font-semibold text-white">
                         {app.name}
                       </div>
                       {preferences.showAppLabels && (
-                        <>
-                          <div className="mt-0.5 truncate text-[11px] text-[#aeb4aa]">
-                            {app.subtitle}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#848b81]">
-                            v{app.version}
-                          </div>
-                        </>
+                        <div className="truncate text-[11px] text-white/70">
+                          {app.subtitle}
+                        </div>
                       )}
                     </div>
                   </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
 
-                  {isEditing && (
-                    <div className="mt-2 flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-black/45 p-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onMoveApp(app.id, -1)}
-                        aria-label={`Move ${app.name} left`}
-                        className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.07] text-[#e1e4dd] hover:bg-white/[0.16]"
-                      >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onMoveApp(app.id, 1)}
-                        aria-label={`Move ${app.name} right`}
-                        className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.07] text-[#e1e4dd] hover:bg-white/[0.16]"
-                      >
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleFavorite(app.id)}
-                        aria-label={`Toggle favourite for ${app.name}`}
-                        className={`tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg ${
-                          app.isFavorite
-                            ? 'bg-amber-400/20 text-amber-200'
-                            : 'bg-white/[0.07] text-[#aeb4aa] hover:text-white'
-                        }`}
-                      >
-                        <Heart
-                          className={`h-3 w-3 ${app.isFavorite ? 'fill-current' : ''}`}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleHidden(app.id)}
-                        aria-label={`Hide ${app.name}`}
-                        className="tv-focus-ring flex h-7 w-7 items-center justify-center rounded-lg bg-white/[0.07] text-[#aeb4aa] hover:text-white"
-                      >
-                        <EyeOff className="h-3 w-3" />
-                      </button>
-                      <select
-                        value={app.categoryId}
-                        aria-label={`Category for ${app.name}`}
-                        onChange={(e) => onChangeAppCategory(app.id, e.target.value)}
-                        className="tv-focus-ring h-7 min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1a1f1b] px-1.5 text-[10px] text-[#e1e4dd]"
-                      >
-                        {categories.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.name}
-                          </option>
-                        ))}
-                      </select>
+      {/* HDMI / TV Inputs Row */}
+      {!searchQuery.trim() &&
+        !isEditing &&
+        preferences.showInputsRow &&
+        visibleInputs.length > 0 && (
+          <section className="mt-12 space-y-4">
+            <h2 className="font-display text-base font-semibold tracking-tight text-white/95">
+              Inputs
+            </h2>
+            <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2 pt-1">
+              {visibleInputs.map((inp) => (
+                <button
+                  key={inp.id}
+                  type="button"
+                  onClick={() => onSelectInput(inp)}
+                  style={radiusStyle}
+                  className={`tv-focus-ring ${tileMotion} flex h-[96px] w-[220px] shrink-0 items-center gap-3.5 bg-white/[0.07] px-5 text-left backdrop-blur-xl transition-colors hover:bg-white/[0.13]`}
+                >
+                  <Cable className="h-5 w-5 shrink-0 text-white/80" />
+                  <div className="min-w-0">
+                    <div className="truncate font-display text-sm font-semibold text-white">
+                      {inp.label}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    <div className="truncate text-[11px] text-white/60">
+                      {inp.port}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         )}
-      </section>
     </div>
   );
 }

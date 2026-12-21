@@ -11,8 +11,8 @@
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #07090d;
-    color: #f4f2ec;
+    background-color: #050608;
+    color: #f5f5f7;
     overflow-x: hidden;
   }
 
@@ -25,7 +25,7 @@
   }
 }
 
-/* Smooth GPU-composited TV focus choreography */
+/* Flagship Apple TV / Bravia OLED compositor focus motion */
 .tv-ease {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -33,19 +33,20 @@
 .tv-tile {
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .tv-tile:hover,
+.tv-tile:focus-visible,
 .tv-tile[data-focused="true"] {
-  transform: translate3d(0, -4px, 0) scale(1.045);
+  transform: translate3d(0, -4px, 0) scale(1.05);
   box-shadow:
-    0 22px 48px -18px rgba(0, 0, 0, 0.85),
-    0 0 0 1.5px rgba(255, 255, 255, 0.88),
-    0 0 30px -6px rgba(255, 255, 255, 0.14);
+    0 28px 60px -18px rgba(0, 0, 0, 0.92),
+    0 0 0 2px rgba(255, 255, 255, 0.96);
+  z-index: 10;
 }
 
 .tv-tile:active {
@@ -54,12 +55,33 @@
 }
 
 .tv-focus-ring:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.94);
+  outline: 2px solid rgba(255, 255, 255, 0.95);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.16);
 }
 
-/* Smooth slide-over drawer motion */
+[data-focus-ring="subtle"] .tv-focus-ring:focus-visible {
+  outline: 1.5px solid rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+[data-motion="snappy"] .tv-tile {
+  transition-duration: 120ms;
+}
+
+[data-motion="reduced"] .tv-tile,
+[data-motion="reduced"] .animate-drawer,
+[data-motion="reduced"] .animate-fade-lift {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-motion="reduced"] .tv-tile:hover,
+[data-motion="reduced"] .tv-tile:focus-visible,
+[data-motion="reduced"] .tv-tile[data-focused="true"] {
+  transform: none;
+}
+
 @keyframes slideInRight {
   from {
     transform: translate3d(28px, 0, 0);
@@ -73,7 +95,7 @@
 
 @keyframes fadeLift {
   from {
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 12px, 0);
     opacity: 0;
   }
   to {
@@ -87,10 +109,18 @@
 }
 
 .animate-fade-lift {
-  animation: fadeLift 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fadeLift 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Custom sleek dark scrollbar */
+/* Hide scrollbars on horizontal TV carousels cleanly */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -105,19 +135,11 @@
   border-radius: 999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tv-tile,
   .animate-drawer,
   .animate-fade-lift {
     animation: none !important;
     transition: none !important;
-  }
-  .tv-tile:hover,
-  .tv-tile[data-focused="true"] {
-    transform: none;
   }
 }
